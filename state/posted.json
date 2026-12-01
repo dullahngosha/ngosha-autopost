@@ -1,0 +1,28 @@
+{
+  "entries": {
+    "2026-12-01|am-carousel|facebook": {
+      "status": "dry_run",
+      "attempts": 0,
+      "updated_at": "2026-12-01T19:00:58+03:00",
+      "url": "",
+      "external_id": "",
+      "note": "DRY-RUN: carousel -> facebook saa 17:40"
+    },
+    "2026-12-01|am-carousel|instagram": {
+      "status": "dry_run",
+      "attempts": 0,
+      "updated_at": "2026-12-01T19:00:58+03:00",
+      "url": "",
+      "external_id": "",
+      "note": "DRY-RUN: carousel -> instagram saa 17:30; media: https://raw.githubusercontent.com/dullahngosha/ngosha-autopost/e1bfec159d1848cf2ca1b96401f1fae3f396e4d8/content/siku-01/carousel-1/01.png (+6)"
+    },
+    "2026-12-01|am-video-fb|facebook": {
+      "status": "dry_run",
+      "attempts": 0,
+      "updated_at": "2026-12-01T19:00:58+03:00",
+      "url": "",
+      "external_id": "",
+      "note": "DRY-RUN: video -> facebook saa 17:35"
+    }
+  }
+}
