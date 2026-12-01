@@ -1,0 +1,96 @@
+name: Chapisha Ngosha
+
+on:
+  schedule:
+    # Kila dakika 10, 06:00-22:50 EAT (03:00-19:50 UTC)
+    - cron: "*/10 3-19 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "DRY-RUN (hachapishi, kinaandika tu)"
+        type: boolean
+        default: true
+      date:
+        description: "Tarehe ya kuiga (YYYY-MM-DD), tupu = sasa"
+        type: string
+        default: ""
+      force:
+        description: "Lazimisha posts zote za tarehe hiyo (pamoja na zilizochapishwa)"
+        type: boolean
+        default: false
+  push:
+    paths:
+      - "content/**"
+      - "poster/**"
+      - ".github/workflows/post.yml"
+
+concurrency:
+  group: ngosha-posting
+  cancel-in-progress: false
+
+permissions:
+  contents: write
+
+jobs:
+  post:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Sakinisha vitegemezi
+        run: pip install -r requirements.txt
+
+      - name: Kagua maudhui
+        run: python -m poster.main check
+
+      - name: Chapisha posts zinazotakiwa
+        id: post
+        continue-on-error: true
+        env:
+          POSTER_DRY_RUN: ${{ github.event_name == 'workflow_dispatch' && (inputs.dry_run && '1' || '0') || vars.POSTER_DRY_RUN || '1' }}
+          POSTER_GRACE_MINUTES: ${{ vars.POSTER_GRACE_MINUTES || '120' }}
+          FB_PAGE_ID: ${{ vars.FB_PAGE_ID }}
+          IG_USER_ID: ${{ vars.IG_USER_ID }}
+          FB_PAGE_TOKEN: ${{ secrets.FB_PAGE_TOKEN }}
+          YOUTUBE_CLIENT_ID: ${{ secrets.YOUTUBE_CLIENT_ID }}
+          YOUTUBE_CLIENT_SECRET: ${{ secrets.YOUTUBE_CLIENT_SECRET }}
+          YOUTUBE_REFRESH_TOKEN: ${{ secrets.YOUTUBE_REFRESH_TOKEN }}
+          TIKTOK_CLIENT_KEY: ${{ secrets.TIKTOK_CLIENT_KEY }}
+          TIKTOK_CLIENT_SECRET: ${{ secrets.TIKTOK_CLIENT_SECRET }}
+          TIKTOK_REFRESH_TOKEN: ${{ secrets.TIKTOK_REFRESH_TOKEN }}
+          TIKTOK_MODE: ${{ vars.TIKTOK_MODE || 'inbox' }}
+        run: |
+          FLAGS=""
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ -n "${{ inputs.date }}" ]; then
+            FLAGS="--date ${{ inputs.date }}"
+          fi
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.force }}" = "true" ]; then
+            FLAGS="$FLAGS --force"
+          fi
+          python -m poster.main run $FLAGS
+
+      - name: Hifadhi kumbukumbu kwenye repo
+        if: always()
+        run: |
+          git config user.name "ngosha-bot"
+          git config user.email "ngosha-bot@users.noreply.github.com"
+          git add state logs
+          if git diff --cached --quiet; then
+            echo "Hakuna mabadiliko ya kumbukumbu."
+          else
+            git commit -m "kumbukumbu: run ${{ github.run_id }} [skip ci]"
+            git pull --rebase origin "${GITHUB_REF_NAME}"
+            git push
+          fi
+
+      - name: Angalia matokeo
+        if: steps.post.outcome == 'failure'
+        run: |
+          echo "Posting imekuwa na makosa - angalia logs/ na state/posted.json"
+          exit 1
